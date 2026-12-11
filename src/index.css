@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Rubik", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Rubik", ui-sans-serif, system-ui, sans-serif;
+  --color-carspa-red: #EE3131;
+  --color-carspa-red-hover: #D31A1A;
+  --color-carspa-circle: #EE4346;
+  --color-carspa-dark: #181725;
+  --color-carspa-process: #2B283B;
+  --color-carspa-navy: #002260;
+  --color-carspa-heading: #1E1E1E;
+  --color-carspa-body: #626472;
+  --color-carspa-muted: #7A7C88;
+  --color-carspa-light: #F5F5F5;
+}
+
+@layer base {
+  html,
+  body {
+    scroll-behavior: smooth;
+    font-family: "Rubik", ui-sans-serif, system-ui, sans-serif;
+    font-size: 16px;
+    background-color: #ffffff;
+    color: #626472;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: "Rubik", ui-sans-serif, system-ui, sans-serif;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 14px rgba(37, 211, 102, 0);
+  }
+}
+
+.whatsapp-pulse {
+  animation: pulseGlow 2.4s infinite;
+}
