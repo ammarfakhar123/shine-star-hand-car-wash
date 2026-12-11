@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -41,7 +41,6 @@ const SERVICES = [
   {
     id: 'wash-and-go',
     name: 'Wash & Go',
-    badge: 'Service 1',
     tagline: 'Quick exterior clean',
     small: 5,
     medLarge: 7,
@@ -55,7 +54,6 @@ const SERVICES = [
   {
     id: 'wash-and-dry',
     name: 'Wash & Dry',
-    badge: 'Service 2',
     tagline: 'Wash, windows & shine',
     small: 6,
     medLarge: 8,
@@ -69,7 +67,6 @@ const SERVICES = [
   {
     id: 'mini-valet',
     name: 'Mini Valet',
-    badge: 'Service 3',
     tagline: 'Inside & out refresh',
     small: 15,
     medLarge: 18,
@@ -84,7 +81,6 @@ const SERVICES = [
   {
     id: 'extra-mini-valet',
     name: 'Extra Mini Valet',
-    badge: 'Service 4',
     tagline: 'Mini valet + polish',
     small: 20,
     medLarge: 25,
@@ -99,7 +95,6 @@ const SERVICES = [
   {
     id: 'golden-valet',
     name: 'Golden Valet',
-    badge: 'Service 5',
     tagline: 'Our full premium valet',
     small: 55,
     medLarge: 65,
@@ -147,6 +142,107 @@ export default function HomePage() {
     imageSrc: string;
     category?: string;
   } | null>(null);
+
+  // Auto-scrolling services carousel (JS based) with drag/swipe + arrow buttons.
+  // It does NOT pause on hover. It only pauses while you are dragging.
+  const marqueeTrackRef = useRef<HTMLDivElement>(null);
+  const marqueeXRef = useRef(0);
+  const marqueeNudgeRef = useRef(0); // pending px to glide after an arrow click
+  const draggingRef = useRef(false);
+  const dragStartXRef = useRef(0);
+  const dragStartPosRef = useRef(0);
+  const dragMovedRef = useRef(false);
+
+  useEffect(() => {
+    const SPEED = 0.03; // pixels per millisecond (0.03 = 30px/sec). Lower = slower.
+    let last = performance.now();
+    let raf = 0;
+
+    const step = (now: number) => {
+      const dt = Math.min(now - last, 50);
+      last = now;
+      const el = marqueeTrackRef.current;
+
+      if (el) {
+        if (!draggingRef.current) {
+          marqueeXRef.current += dt * SPEED;
+
+          // smooth glide for arrow clicks
+          const pending = marqueeNudgeRef.current;
+          if (pending !== 0) {
+            if (Math.abs(pending) < 0.5) {
+              marqueeXRef.current += pending;
+              marqueeNudgeRef.current = 0;
+            } else {
+              const part = pending * 0.14;
+              marqueeXRef.current += part;
+              marqueeNudgeRef.current -= part;
+            }
+          }
+        }
+
+        // seamless wrap (works for both directions)
+        const half = el.scrollWidth / 2;
+        if (half > 0) {
+          marqueeXRef.current = ((marqueeXRef.current % half) + half) % half;
+        }
+        el.style.transform = `translate3d(${-marqueeXRef.current}px, 0, 0)`;
+      }
+
+      raf = requestAnimationFrame(step);
+    };
+
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const nudgeMarquee = (direction: 1 | -1) => {
+    const cardStep = window.innerWidth >= 640 ? 354 : 314; // card width + gap
+    marqueeNudgeRef.current += direction * cardStep;
+  };
+
+  const handleMarqueePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    draggingRef.current = true;
+    dragMovedRef.current = false;
+    dragStartXRef.current = e.clientX;
+    dragStartPosRef.current = marqueeXRef.current;
+    marqueeNudgeRef.current = 0;
+  };
+
+  const handleMarqueePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingRef.current) return;
+    const dx = e.clientX - dragStartXRef.current;
+    if (!dragMovedRef.current && Math.abs(dx) > 6) {
+      dragMovedRef.current = true;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+    }
+    if (dragMovedRef.current) {
+      marqueeXRef.current = dragStartPosRef.current - dx;
+    }
+  };
+
+  const handleMarqueePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    draggingRef.current = false;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  // stop accidental link click right after a drag
+  const handleMarqueeClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (dragMovedRef.current) {
+      e.preventDefault();
+      e.stopPropagation();
+      dragMovedRef.current = false;
+    }
+  };
 
   const filteredGallery =
     activeCategory === 'All'
@@ -312,7 +408,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* SERVICES SECTION (Carousel on Mobile/Tablet + 3-Col Grid on Desktop) */}
+      {/* SERVICES SECTION (Auto-scrolling carousel with arrows + drag/swipe) */}
       <section className="bg-white py-16 sm:py-[110px]">
         <div className="max-w-[1203px] mx-auto px-4">
           <div className="relative text-center max-w-[650px] mx-auto mb-10 sm:mb-14">
@@ -334,88 +430,117 @@ export default function HomePage() {
             </p>
           </div>
 
-          <ResponsiveCarousel
-            breakpoint="lg"
-            desktopGridClass="grid-cols-3 gap-6"
-            slideWidthClass="w-[84%] sm:w-[48%]"
-          >
-            {SERVICES.map((service) => (
-              <div
-                key={service.id}
-                className="h-full group bg-white hover:bg-[#F7F7F7] border border-zinc-200 rounded-[8px] overflow-hidden flex flex-col justify-between transition-all duration-300 shadow-[0_8px_24px_rgba(0,0,0,0.04)] hover:shadow-xl"
-              >
-                <div>
-                  <div className="relative aspect-[16/10] bg-[#181725] overflow-hidden">
-                    <img
-                      src={service.image}
-                      alt={service.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+          <div className="relative -mx-4">
+            {/* Left arrow */}
+            <button
+              type="button"
+              onClick={() => nudgeMarquee(-1)}
+              aria-label="Previous services"
+              className="absolute left-2 sm:left-4 top-[110px] sm:top-[125px] z-20 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white text-[#1E1E1E] shadow-lg border border-zinc-200 hover:bg-[#EE3131] hover:text-white hover:border-[#EE3131] flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <IconArrowRight className="w-5 h-5 rotate-180" />
+            </button>
 
-                    <span className="absolute top-3 left-3 bg-[#EE3131] text-white text-[10px] font-semibold uppercase tracking-wider px-3 py-1 rounded-[4px]">
-                      {service.badge}
-                    </span>
+            {/* Right arrow */}
+            <button
+              type="button"
+              onClick={() => nudgeMarquee(1)}
+              aria-label="Next services"
+              className="absolute right-2 sm:right-4 top-[110px] sm:top-[125px] z-20 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white text-[#1E1E1E] shadow-lg border border-zinc-200 hover:bg-[#EE3131] hover:text-white hover:border-[#EE3131] flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <IconArrowRight className="w-5 h-5" />
+            </button>
 
-                    <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between">
-                      <span className="text-[24px] font-bold text-white leading-none">
-                        {service.priceDisplay}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="p-5 sm:p-6 pb-4">
-                    <h3 className="text-[21px] sm:text-[22px] font-semibold text-[#1E1E1E]">
-                      {service.name}
-                    </h3>
-                    <p className="text-[12px] font-medium uppercase tracking-wider text-[#EE3131] mt-0.5">
-                      {service.tagline}
-                    </p>
-
-                    <div className="mt-4 bg-[#F5F5F5] rounded-[6px] px-3.5 py-2.5 space-y-1">
-                      {service.pricingBreakdown.map((tier) => (
-                        <div
-                          key={tier.label}
-                          className="flex items-center justify-between text-[14px]"
-                        >
-                          <span className="text-[#666979]">{tier.label}</span>
-                          <span className="font-semibold text-[#1E1E1E]">{tier.price}</span>
-                        </div>
-                      ))}
-                    </div>
-
-                    <p className="mt-4 text-[14px] text-[#7A7C88] leading-[23px]">
-                      {service.description}
-                    </p>
-
-                    <ul className="mt-4 space-y-1.5">
-                      {service.highlights.map((item) => (
-                        <li
-                          key={item}
-                          className="flex items-start gap-2 text-[13px] text-[#626472]"
-                        >
-                          <IconCheck className="w-4 h-4 text-[#EE3131] shrink-0 mt-0.5" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-
-                <div className="p-5 sm:p-6 pt-2">
-                  <a
-                    href={buildServiceQuoteUrl(service.name, service.priceDisplay)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full inline-flex items-center justify-center gap-2 bg-[#EE3131] hover:bg-[#D31A1A] text-white font-medium text-[15px] py-3 px-4 rounded-[5px] transition-colors"
+            <div
+              className="overflow-hidden py-3 px-4 cursor-grab active:cursor-grabbing select-none"
+              style={{ touchAction: 'pan-y' }}
+              onPointerDown={handleMarqueePointerDown}
+              onPointerMove={handleMarqueePointerMove}
+              onPointerUp={handleMarqueePointerEnd}
+              onPointerCancel={handleMarqueePointerEnd}
+              onClickCapture={handleMarqueeClickCapture}
+              onDragStart={(e) => e.preventDefault()}
+            >
+              <div ref={marqueeTrackRef} className="flex w-max items-stretch will-change-transform">
+                {[...SERVICES, ...SERVICES].map((service, idx) => (
+                  <div
+                    key={`${service.id}-${idx}`}
+                    aria-hidden={idx >= SERVICES.length}
+                    className="w-[290px] sm:w-[330px] mr-6 shrink-0 group bg-white hover:bg-[#F7F7F7] border border-zinc-200 rounded-[8px] overflow-hidden flex flex-col justify-between transition-all duration-300 shadow-[0_8px_24px_rgba(0,0,0,0.04)] hover:shadow-xl"
                   >
-                    <IconWhatsApp className="w-4 h-4" />
-                    <span>Get a Quote</span>
-                  </a>
-                </div>
+                    <div>
+                      <div className="relative aspect-[16/10] bg-[#181725] overflow-hidden">
+                        <img
+                          src={service.image}
+                          alt={service.name}
+                          draggable={false}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+
+                        <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between">
+                          <span className="text-[24px] font-bold text-white leading-none">
+                            {service.priceDisplay}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="p-5 sm:p-6 pb-4">
+                        <h3 className="text-[21px] sm:text-[22px] font-semibold text-[#1E1E1E]">
+                          {service.name}
+                        </h3>
+                        <p className="text-[12px] font-medium uppercase tracking-wider text-[#EE3131] mt-0.5">
+                          {service.tagline}
+                        </p>
+
+                        <div className="mt-4 bg-[#F5F5F5] rounded-[6px] px-3.5 py-2.5 space-y-1">
+                          {service.pricingBreakdown.map((tier) => (
+                            <div
+                              key={tier.label}
+                              className="flex items-center justify-between text-[14px]"
+                            >
+                              <span className="text-[#666979]">{tier.label}</span>
+                              <span className="font-semibold text-[#1E1E1E]">{tier.price}</span>
+                            </div>
+                          ))}
+                        </div>
+
+                        <p className="mt-4 text-[14px] text-[#7A7C88] leading-[23px]">
+                          {service.description}
+                        </p>
+
+                        <ul className="mt-4 space-y-1.5">
+                          {service.highlights.map((item) => (
+                            <li
+                              key={item}
+                              className="flex items-start gap-2 text-[13px] text-[#626472]"
+                            >
+                              <IconCheck className="w-4 h-4 text-[#EE3131] shrink-0 mt-0.5" />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    <div className="p-5 sm:p-6 pt-2">
+                      <a
+                        href={buildServiceQuoteUrl(service.name, service.priceDisplay)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        draggable={false}
+                        tabIndex={idx >= SERVICES.length ? -1 : 0}
+                        className="w-full inline-flex items-center justify-center gap-2 bg-[#EE3131] hover:bg-[#D31A1A] text-white font-medium text-[15px] py-3 px-4 rounded-[5px] transition-colors"
+                      >
+                        <IconWhatsApp className="w-4 h-4" />
+                        <span>Get a Quote</span>
+                      </a>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </ResponsiveCarousel>
+            </div>
+          </div>
 
           {/* MONTHLY MEMBERSHIP + ADD-ONS (from banner) */}
           <div className="mt-8 sm:mt-10 grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-7">

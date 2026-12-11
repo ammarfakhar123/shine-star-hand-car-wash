@@ -20,7 +20,6 @@ const SERVICES = [
   {
     id: 'wash-and-go',
     name: 'Wash & Go',
-    badge: 'Service 1',
     tagline: 'Quick exterior clean',
     small: 5,
     medLarge: 7,
@@ -35,7 +34,6 @@ const SERVICES = [
   {
     id: 'wash-and-dry',
     name: 'Wash & Dry',
-    badge: 'Service 2',
     tagline: 'Wash, windows & shine',
     small: 6,
     medLarge: 8,
@@ -51,7 +49,6 @@ const SERVICES = [
   {
     id: 'mini-valet',
     name: 'Mini Valet',
-    badge: 'Service 3',
     tagline: 'Inside & out refresh',
     small: 15,
     medLarge: 18,
@@ -68,7 +65,6 @@ const SERVICES = [
   {
     id: 'extra-mini-valet',
     name: 'Extra Mini Valet',
-    badge: 'Service 4',
     tagline: 'Mini valet + polish',
     small: 20,
     medLarge: 25,
@@ -84,7 +80,6 @@ const SERVICES = [
   {
     id: 'golden-valet',
     name: 'Golden Valet',
-    badge: 'Service 5',
     tagline: 'Our full premium valet',
     small: 55,
     medLarge: 65,
@@ -184,9 +179,6 @@ export default function ServicesPage() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
 
-                <span className="absolute top-4 left-4 bg-[#EE3131] text-white text-xs font-medium uppercase px-3.5 py-1.5 rounded-[5px]">
-                  {service.badge}
-                </span>
 
                 <button
                   type="button"
