@@ -1,6 +1,7 @@
 export interface ServiceItem {
   id: string;
   slug: string;
+  serviceNumber?: string;
   name: string;
   tagline: string;
   priceDisplay: string;
@@ -9,6 +10,13 @@ export interface ServiceItem {
   highlights: string[];
   image: string;
   badge: string;
+}
+
+export interface AddOnItem {
+  id: string;
+  name: string;
+  price: string;
+  description: string;
 }
 
 export interface GalleryItem {

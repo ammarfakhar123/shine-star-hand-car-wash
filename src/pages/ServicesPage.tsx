@@ -2,11 +2,131 @@ import { useState } from 'react';
 import PageBanner from '../components/PageBanner';
 import CallToActionSection from '../components/CallToActionSection';
 import ImageLightbox from '../components/ImageLightbox';
-import { BUSINESS_INFO, SERVICES, buildServiceQuoteUrl, type ServiceItem } from '../data/siteData';
+import {
+  BUSINESS_INFO,
+  SERVICES as BASE_SERVICES,
+  buildServiceQuoteUrl,
+} from '../data/siteData';
 import { IconCheck, IconWhatsApp, IconPhone, IconExpand, IconCar } from '../components/PremiumIcons';
 
+/* ------------------------------------------------------------------
+   PRICES — exactly as on the banner. Edit prices ONLY here.
+   Images are taken from your existing siteData SERVICES (by position),
+   falling back to the snow foam image if there are fewer than 5.
+------------------------------------------------------------------- */
+const FALLBACK_IMAGE = '/images/snow-foam-wash.jpg';
+
+const SERVICES = [
+  {
+    id: 'wash-and-go',
+    name: 'Wash & Go',
+    badge: 'Service 1',
+    tagline: 'Quick exterior clean',
+    small: 5,
+    medLarge: 7,
+    description:
+      'A fast hand wash to get your car looking fresh before you head off. Perfect for a quick tidy between full valets.',
+    highlights: [
+      'Hand wash + premium snow foam',
+      'Wheels & tyres clean',
+      'Dust off',
+    ],
+  },
+  {
+    id: 'wash-and-dry',
+    name: 'Wash & Dry',
+    badge: 'Service 2',
+    tagline: 'Wash, windows & shine',
+    small: 6,
+    medLarge: 8,
+    description:
+      'Hand wash with a window clean and a proper dry finish, topped off with tyre shine.',
+    highlights: [
+      'Hand wash + premium snow foam',
+      'Window clean & dry',
+      'Clean + dust off & dry',
+      'Tyre shine',
+    ],
+  },
+  {
+    id: 'mini-valet',
+    name: 'Mini Valet',
+    badge: 'Service 3',
+    tagline: 'Inside & out refresh',
+    small: 15,
+    medLarge: 18,
+    description:
+      'A hand wash with a vacuum and interior wipe-down so the whole car feels fresh inside and out.',
+    highlights: [
+      'Hand wash + vacuum',
+      'Windows clean & dry',
+      'Dashboard',
+      'Seats wiped',
+      'Tyre shine',
+    ],
+  },
+  {
+    id: 'extra-mini-valet',
+    name: 'Extra Mini Valet',
+    badge: 'Service 4',
+    tagline: 'Mini valet + polish',
+    small: 20,
+    medLarge: 25,
+    description:
+      'Everything in the mini valet with an added polish for extra gloss and a deeper clean inside and out.',
+    highlights: [
+      'Hand wash + vacuum + polish',
+      'Windows clean & dry + tyre shine',
+      'Clean in & out',
+      'Dashboard clean + polish',
+    ],
+  },
+  {
+    id: 'golden-valet',
+    name: 'Golden Valet',
+    badge: 'Service 5',
+    tagline: 'Our full premium valet',
+    small: 55,
+    medLarge: 65,
+    description:
+      'Our most complete package: a full interior and exterior deep clean with steamed seats and a hand polish and wax finish.',
+    highlights: [
+      'Full interior & exterior',
+      'Hand polish & wax finish',
+      'Seats steamed & shampooed',
+      'Doors matt',
+      'Engine clean',
+      'Boot',
+      'Carpets shampooed',
+    ],
+  },
+].map((s, i) => ({
+  ...s,
+  image: (BASE_SERVICES as Array<{ image?: string }>)[i]?.image ?? FALLBACK_IMAGE,
+  priceDisplay: `From £${s.small}`,
+  pricingBreakdown: [
+    { label: 'Small', price: `£${s.small}` },
+    { label: 'Medium & Large', price: `£${s.medLarge}` },
+  ],
+}));
+
+type ServiceCard = (typeof SERVICES)[number];
+
+const MEMBERSHIP = {
+  name: 'Monthly Membership',
+  tag: 'Best Value',
+  subtitle: 'Unlimited Mini Valet',
+  small: 55,
+  large: 60,
+};
+
+const ADD_ONS = [
+  { name: 'Gloss Cream Polish', price: 10 },
+  { name: 'Ceramic Hybrid Wax', price: 15 },
+];
+
 export default function ServicesPage() {
-  const [previewService, setPreviewService] = useState<ServiceItem | null>(null);
+  const [previewService, setPreviewService] = useState<ServiceCard | null>(null);
 
   return (
     <div className="bg-white text-[#626472] overflow-x-hidden">
@@ -165,6 +285,78 @@ export default function ServicesPage() {
               </div>
             </div>
           ))}
+
+          {/* MONTHLY MEMBERSHIP + ADD-ONS (from banner) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-7">
+            <div className="bg-[#181725] rounded-[8px] p-6 sm:p-8 text-white flex flex-col justify-between">
+              <div>
+                <span className="inline-block bg-[#EE3131] text-white text-[10px] font-semibold uppercase tracking-wider px-3 py-1 rounded-[4px]">
+                  {MEMBERSHIP.tag}
+                </span>
+                <h2 className="mt-3 text-[24px] sm:text-[30px] font-semibold">{MEMBERSHIP.name}</h2>
+                <p className="mt-1 text-[13px] font-medium uppercase tracking-wider text-[#EE3131]">
+                  {MEMBERSHIP.subtitle}
+                </p>
+
+                <div className="mt-5 bg-white/10 rounded-[6px] px-4 py-3 space-y-1.5">
+                  <div className="flex items-center justify-between text-[15px]">
+                    <span className="text-white/80">Small</span>
+                    <span className="font-semibold">£{MEMBERSHIP.small}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[15px]">
+                    <span className="text-white/80">Large</span>
+                    <span className="font-semibold">£{MEMBERSHIP.large}</span>
+                  </div>
+                </div>
+              </div>
+
+              <a
+                href={buildServiceQuoteUrl(
+                  MEMBERSHIP.name,
+                  `£${MEMBERSHIP.small} / £${MEMBERSHIP.large}`,
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-6 w-full inline-flex items-center justify-center gap-2 bg-[#EE3131] hover:bg-[#D31A1A] text-white font-medium text-[15px] py-3 px-4 rounded-[5px] transition-colors"
+              >
+                <IconWhatsApp className="w-4 h-4" />
+                <span>Ask About Membership</span>
+              </a>
+            </div>
+
+            <div className="bg-white border border-zinc-200 rounded-[8px] p-6 sm:p-8 flex flex-col justify-between">
+              <div>
+                <span className="block text-[13px] font-semibold uppercase tracking-wider text-[#EE3131]">
+                  Extras
+                </span>
+                <h2 className="mt-2 text-[24px] sm:text-[30px] font-semibold text-[#1E1E1E]">
+                  Add-ons
+                </h2>
+
+                <div className="mt-5 space-y-3">
+                  {ADD_ONS.map((addOn) => (
+                    <div
+                      key={addOn.name}
+                      className="flex items-center justify-between bg-[#F5F5F5] rounded-[6px] px-4 py-3"
+                    >
+                      <span className="text-[15px] font-medium text-[#1E1E1E]">{addOn.name}</span>
+                      <span className="text-[20px] font-bold text-[#EE3131]">£{addOn.price}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <a
+                href={buildServiceQuoteUrl('an Add-on')}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-6 w-full inline-flex items-center justify-center gap-2 border border-[#EE3131] text-[#EE3131] hover:bg-[#EE3131] hover:text-white font-medium text-[15px] py-3 px-4 rounded-[5px] transition-colors"
+              >
+                <IconWhatsApp className="w-4 h-4" />
+                <span>Add to Your Wash</span>
+              </a>
+            </div>
+          </div>
         </div>
       </section>
 

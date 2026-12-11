@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   BUSINESS_INFO,
-  SERVICES,
+  SERVICES as BASE_SERVICES,
   WHY_CHOOSE_US,
   PROCESS_SHOWCASE_IMAGES,
   GALLERY_ITEMS,
@@ -29,6 +29,114 @@ const GALLERY_CATEGORIES = [
   'Interior Valeting',
   'Gloss & Finish',
 ] as const;
+
+/* ------------------------------------------------------------------
+   PRICES — exactly as on the banner. Edit prices ONLY here.
+   Images are taken from your existing siteData SERVICES (by position),
+   falling back to the hero image if there are fewer than 5.
+------------------------------------------------------------------- */
+const FALLBACK_IMAGE = '/images/hero-banner.jpg';
+
+const SERVICES = [
+  {
+    id: 'wash-and-go',
+    name: 'Wash & Go',
+    badge: 'Service 1',
+    tagline: 'Quick exterior clean',
+    small: 5,
+    medLarge: 7,
+    description: 'A fast hand wash to get your car looking fresh before you head off.',
+    highlights: [
+      'Hand wash + premium snow foam',
+      'Wheels & tyres clean',
+      'Dust off',
+    ],
+  },
+  {
+    id: 'wash-and-dry',
+    name: 'Wash & Dry',
+    badge: 'Service 2',
+    tagline: 'Wash, windows & shine',
+    small: 6,
+    medLarge: 8,
+    description: 'Hand wash with window clean and a dry finish, plus tyre shine.',
+    highlights: [
+      'Hand wash + premium snow foam',
+      'Window clean & dry',
+      'Clean + dust off & dry + tyre shine',
+    ],
+  },
+  {
+    id: 'mini-valet',
+    name: 'Mini Valet',
+    badge: 'Service 3',
+    tagline: 'Inside & out refresh',
+    small: 15,
+    medLarge: 18,
+    description: 'Hand wash with a vacuum and interior wipe-down for a fresh cabin.',
+    highlights: [
+      'Hand wash + vacuum',
+      'Windows clean & dry',
+      'Dashboard & seats wiped',
+      'Tyre shine',
+    ],
+  },
+  {
+    id: 'extra-mini-valet',
+    name: 'Extra Mini Valet',
+    badge: 'Service 4',
+    tagline: 'Mini valet + polish',
+    small: 20,
+    medLarge: 25,
+    description: 'Everything in the mini valet with an added polish for extra gloss.',
+    highlights: [
+      'Hand wash + vacuum + polish',
+      'Windows clean & dry + tyre shine',
+      'Clean in & out',
+      'Dashboard clean + polish',
+    ],
+  },
+  {
+    id: 'golden-valet',
+    name: 'Golden Valet',
+    badge: 'Service 5',
+    tagline: 'Our full premium valet',
+    small: 55,
+    medLarge: 65,
+    description: 'Our most complete package, a full interior and exterior deep clean.',
+    highlights: [
+      'Full interior & exterior',
+      'Hand polish & wax finish',
+      'Seats steamed & shampooed',
+      'Doors matt, engine clean & boot',
+      'Carpets shampooed',
+    ],
+  },
+].map((s, i) => ({
+  ...s,
+  image: (BASE_SERVICES as Array<{ image?: string }>)[i]?.image ?? FALLBACK_IMAGE,
+  priceDisplay: `From £${s.small}`,
+  pricingBreakdown: [
+    { label: 'Small', price: `£${s.small}` },
+    { label: 'Medium & Large', price: `£${s.medLarge}` },
+  ],
+}));
+
+const MEMBERSHIP = {
+  name: 'Monthly Membership',
+  tag: 'Best Value',
+  subtitle: 'Unlimited Mini Valet',
+  small: 55,
+  large: 60,
+};
+
+const ADD_ONS = [
+  { name: 'Gloss Cream Polish', price: 10 },
+  { name: 'Ceramic Hybrid Wax', price: 15 },
+];
+
+const lowestPrice = Math.min(...SERVICES.map((s) => s.small));
+const cheapest = SERVICES.find((s) => s.small === lowestPrice)!;
 
 export default function HomePage() {
   const [activeCategory, setActiveCategory] = useState<(typeof GALLERY_CATEGORIES)[number]>('All');
@@ -204,7 +312,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* SERVICES SECTION (Carousel on Mobile/Tablet + 4-Col Grid on Desktop, ZERO Overlapping Icons) */}
+      {/* SERVICES SECTION (Carousel on Mobile/Tablet + 3-Col Grid on Desktop) */}
       <section className="bg-white py-16 sm:py-[110px]">
         <div className="max-w-[1203px] mx-auto px-4">
           <div className="relative text-center max-w-[650px] mx-auto mb-10 sm:mb-14">
@@ -228,7 +336,7 @@ export default function HomePage() {
 
           <ResponsiveCarousel
             breakpoint="lg"
-            desktopGridClass="grid-cols-4 gap-6"
+            desktopGridClass="grid-cols-3 gap-6"
             slideWidthClass="w-[84%] sm:w-[48%]"
           >
             {SERVICES.map((service) => (
@@ -308,6 +416,77 @@ export default function HomePage() {
               </div>
             ))}
           </ResponsiveCarousel>
+
+          {/* MONTHLY MEMBERSHIP + ADD-ONS (from banner) */}
+          <div className="mt-8 sm:mt-10 grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-7">
+            <div className="bg-[#181725] rounded-[8px] p-6 sm:p-8 text-white flex flex-col justify-between">
+              <div>
+                <span className="inline-block bg-[#EE3131] text-white text-[10px] font-semibold uppercase tracking-wider px-3 py-1 rounded-[4px]">
+                  {MEMBERSHIP.tag}
+                </span>
+                <h3 className="mt-3 text-[24px] sm:text-[28px] font-semibold">
+                  {MEMBERSHIP.name}
+                </h3>
+                <p className="mt-1 text-[13px] font-medium uppercase tracking-wider text-[#EE3131]">
+                  {MEMBERSHIP.subtitle}
+                </p>
+
+                <div className="mt-5 bg-white/10 rounded-[6px] px-4 py-3 space-y-1.5">
+                  <div className="flex items-center justify-between text-[15px]">
+                    <span className="text-white/80">Small</span>
+                    <span className="font-semibold">£{MEMBERSHIP.small}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[15px]">
+                    <span className="text-white/80">Large</span>
+                    <span className="font-semibold">£{MEMBERSHIP.large}</span>
+                  </div>
+                </div>
+              </div>
+
+              <a
+                href={buildServiceQuoteUrl(MEMBERSHIP.name, `£${MEMBERSHIP.small} / £${MEMBERSHIP.large}`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-6 w-full inline-flex items-center justify-center gap-2 bg-[#EE3131] hover:bg-[#D31A1A] text-white font-medium text-[15px] py-3 px-4 rounded-[5px] transition-colors"
+              >
+                <IconWhatsApp className="w-4 h-4" />
+                <span>Ask About Membership</span>
+              </a>
+            </div>
+
+            <div className="bg-[#F5F5F5] rounded-[8px] p-6 sm:p-8 flex flex-col justify-between">
+              <div>
+                <span className="block text-[13px] font-semibold uppercase tracking-wider text-[#EE3131]">
+                  Extras
+                </span>
+                <h3 className="mt-2 text-[24px] sm:text-[28px] font-semibold text-[#1E1E1E]">
+                  Add-ons
+                </h3>
+
+                <div className="mt-5 space-y-3">
+                  {ADD_ONS.map((addOn) => (
+                    <div
+                      key={addOn.name}
+                      className="flex items-center justify-between bg-white rounded-[6px] px-4 py-3 border border-zinc-200"
+                    >
+                      <span className="text-[15px] font-medium text-[#1E1E1E]">{addOn.name}</span>
+                      <span className="text-[20px] font-bold text-[#EE3131]">£{addOn.price}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <a
+                href={buildWhatsAppUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-6 w-full inline-flex items-center justify-center gap-2 border border-[#EE3131] text-[#EE3131] hover:bg-[#EE3131] hover:text-white font-medium text-[15px] py-3 px-4 rounded-[5px] transition-colors"
+              >
+                <IconWhatsApp className="w-4 h-4" />
+                <span>Add to Your Wash</span>
+              </a>
+            </div>
+          </div>
 
           <div className="mt-10 sm:mt-14 text-center">
             <Link
@@ -483,9 +662,9 @@ export default function HomePage() {
           {/* 4-Column Red Stats Counter Row */}
           <div className="mt-14 sm:mt-20 pt-10 sm:pt-14 border-t border-zinc-200 grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 text-center">
             {[
-              { value: '£7', label: 'Wash & Dry From' },
+              { value: `£${lowestPrice}`, label: `${cheapest.name} From` },
               { value: '7 Days', label: 'Open Every Week' },
-              { value: '4', label: 'Core Valet Packages' },
+              { value: String(SERVICES.length), label: 'Valet Packages' },
               { value: '9AM–7PM', label: 'Daily Opening Hours' },
             ].map((stat) => (
               <div key={stat.label}>
